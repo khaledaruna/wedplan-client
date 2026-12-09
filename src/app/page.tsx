@@ -1,4 +1,5 @@
-
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -96,60 +97,9 @@ export default function Home() {
   return (
     <main className="flex-1 bg-[#FAF8F4]">
       {/* Navbar */}
-      <header className="sticky top-0 z-50 border-b border-[#E9E0D9] bg-[#FAF8F4]/95 backdrop-blur-md">
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex size-10 items-center justify-center rounded-full bg-[#713D4B] text-white">
-              <Heart size={19} />
-            </span>
-            <span className="font-[family-name:var(--font-cormorant)] text-3xl font-semibold tracking-wide text-[#713D4B]">
-              WedPlan
-            </span>
-          </Link>
-
-          <div className="hidden items-center gap-8 md:flex">
-            <Link href="/" className="text-sm font-medium text-[#713D4B]">
-              Home
-            </Link>
-            <Link
-              href="#categories"
-              className="text-sm text-[#62595A] transition hover:text-[#713D4B]"
-            >
-              Categories
-            </Link>
-            <Link
-              href="#featured"
-              className="text-sm text-[#62595A] transition hover:text-[#713D4B]"
-            >
-              Explore Services
-            </Link>
-            <Link
-              href="#how-it-works"
-              className="text-sm text-[#62595A] transition hover:text-[#713D4B]"
-            >
-              How It Works
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/login"
-              className="hidden text-sm font-medium text-[#713D4B] sm:inline-block"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-full bg-[#713D4B] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#572d39]"
-            >
-              Get Started
-            </Link>
-          </div>
-        </nav>
-      </header>
-
+      <Navbar />
       {/* Hero */}
-      <section className="relative overflow-hidden">
+       <section className="relative overflow-hidden">
         <div
           className="relative flex min-h-[620px] items-center bg-cover bg-center"
           style={{
@@ -206,6 +156,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+
 
       {/* Categories */}
       <section id="categories" className="mx-auto max-w-7xl px-5 py-24 lg:px-8">
@@ -328,7 +279,7 @@ export default function Home() {
             details will come from the WedPlan database.
           </p>
         </div>
-      </section>
+      </section> 
 
       {/* How it works */}
       <section id="how-it-works" className="mx-auto max-w-7xl px-5 py-24 lg:px-8">
@@ -359,41 +310,7 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-[#30282A] text-white">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-5 py-12 md:flex-row md:items-center lg:px-8">
-          <div>
-            <Link
-              href="/"
-              className="font-[family-name:var(--font-cormorant)] text-4xl font-semibold"
-            >
-              WedPlan<span className="text-[#C5A477]">.</span>
-            </Link>
-            <p className="mt-3 max-w-sm text-sm leading-6 text-white/65">
-              Bringing your wedding vision to life, one beautiful detail at a
-              time.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-6 text-sm text-white/75">
-            <Link href="/" className="transition hover:text-[#E6CDAA]">
-              Home
-            </Link>
-            <Link href="/services" className="transition hover:text-[#E6CDAA]">
-              Services
-            </Link>
-            <Link href="/login" className="transition hover:text-[#E6CDAA]">
-              Login
-            </Link>
-            <Link href="/register" className="transition hover:text-[#E6CDAA]">
-              Register
-            </Link>
-          </div>
-        </div>
-
-        <div className="border-t border-white/10 px-5 py-5 text-center text-xs text-white/50">
-          © 2026 WedPlan. All rights reserved.
-        </div>
-      </footer>
+      <Footer />          
     </main>
   );
 }
