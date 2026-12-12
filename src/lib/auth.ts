@@ -1,0 +1,89 @@
+
+import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { nextCookies } from "better-auth/next-js";
+import { MongoClient, type Db } from "mongodb";
+import { APIError } from "better-auth/api";
+const uri = process.env.MONGODB_URI;
+
+if (!uri) {
+  throw new Error("Missing MONGODB_URI environment variable.");
+}
+
+declare global {
+  var _mongoClientPromise: Promise<MongoClient> | undefined;
+}
+
+const clientPromise =
+  global._mongoClientPromise ??
+  (global._mongoClientPromise = new MongoClient(uri).connect());
+
+async function getDb(): Promise<Db> {
+  const client = await clientPromise;
+
+  return client.db(process.env.DB_NAME || "wedplan");
+}
+
+const db = await getDb();
+
+export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL,
+  secret: process.env.BETTER_AUTH_SECRET,
+
+  database: mongodbAdapter(db),
+
+  // User role configuration
+  user: {
+    additionalFields: {
+      role: {
+        type: ["customer", "vendor", "admin"],
+        required: false,
+        defaultValue: "customer",
+        input: true,
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const requestedRole = user.role ?? "customer";
+
+          if (
+            requestedRole !== "customer" &&
+            requestedRole !== "vendor"
+          ) {
+            throw new APIError("FORBIDDEN", {
+              message: "Invalid registration role.",
+            });
+          }
+
+          return {
+            data: {
+              ...user,
+              role: requestedRole,
+            },
+          };
+        },
+      },
+
+      update: {
+        before: async (data) => {
+          if (data.role !== undefined) {
+            throw new APIError("FORBIDDEN", {
+              message: "Users cannot change their own role.",
+            });
+          }
+
+          return { data };
+        },
+      },
+    },
+  },
+  
+  emailAndPassword: {
+    enabled: true,
+  },
+
+  plugins: [nextCookies()],
+});
