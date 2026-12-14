@@ -6,6 +6,6 @@ export const metadata: Metadata = {
   title: "Sign Up",
 };
 
-export default function SignupPage() {
+export default function RegisterPage() {
   return <RegisterForm />;
 }
