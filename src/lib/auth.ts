@@ -1,9 +1,9 @@
-
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
-import { MongoClient, type Db } from "mongodb";
 import { APIError } from "better-auth/api";
+import { MongoClient, type Db } from "mongodb";
+
 const uri = process.env.MONGODB_URI;
 
 if (!uri) {
@@ -20,7 +20,6 @@ const clientPromise =
 
 async function getDb(): Promise<Db> {
   const client = await clientPromise;
-
   return client.db(process.env.DB_NAME || "wedplan");
 }
 
@@ -32,7 +31,6 @@ export const auth = betterAuth({
 
   database: mongodbAdapter(db),
 
-  // User role configuration
   user: {
     additionalFields: {
       role: {
@@ -43,6 +41,7 @@ export const auth = betterAuth({
       },
     },
   },
+
   databaseHooks: {
     user: {
       create: {
@@ -54,7 +53,7 @@ export const auth = betterAuth({
             requestedRole !== "vendor"
           ) {
             throw new APIError("FORBIDDEN", {
-              message: "Invalid registration role.",
+              message: "You are not allowed to register with this role.",
             });
           }
 
@@ -71,7 +70,7 @@ export const auth = betterAuth({
         before: async (data) => {
           if (data.role !== undefined) {
             throw new APIError("FORBIDDEN", {
-              message: "Users cannot change their own role.",
+              message: "Changing your account role is not allowed.",
             });
           }
 
@@ -80,7 +79,7 @@ export const auth = betterAuth({
       },
     },
   },
-  
+
   emailAndPassword: {
     enabled: true,
   },
