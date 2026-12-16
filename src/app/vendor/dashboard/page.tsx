@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import ServiceManagement from "@/components/vendor/ServiceManagement";
 
 type ServiceStatus = "pending" | "approved" | "rejected";
 
@@ -15,6 +16,7 @@ interface VendorService {
   _id: string;
   serviceName: string;
   category: string;
+  description: string;
   price: number;
   location: string;
   status: ServiceStatus;
@@ -232,9 +234,8 @@ export default function VendorDashboardPage() {
   };
 
   const activeServices = services.filter(
-  (service) =>
-    service.isActive && service.status === "approved",
-).length;
+    (service) => service.isActive && service.status === "approved",
+  ).length;
 
   const pendingServices = services.filter(
     (service) => service.status === "pending",
@@ -394,59 +395,10 @@ export default function VendorDashboardPage() {
           </p>
         </section>
 
-        <section className="mt-12">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-serif text-2xl text-[#713D4B]">
-              My Services
-            </h2>
-
-            <span className="text-sm text-gray-500">
-              {services.length} services
-            </span>
-          </div>
-
-          {services.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#D8C8B8] bg-white p-10 text-center">
-              <h3 className="font-serif text-xl text-[#713D4B]">
-                No services yet
-              </h3>
-              <p className="mt-2 text-sm text-gray-500">
-                Your services will appear here after you create them.
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-5 md:grid-cols-2">
-              {services.map((service) => (
-                <article
-                  key={service._id}
-                  className="rounded-xl border border-[#E8DFD3] bg-white p-6 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h3 className="font-serif text-xl text-[#713D4B]">
-                        {service.serviceName}
-                      </h3>
-
-                      <p className="mt-1 text-sm text-gray-500">
-                        {service.category} · {service.location}
-                      </p>
-                    </div>
-
-                    <StatusBadge status={service.status} />
-                  </div>
-
-                  <p className="mt-4 font-semibold text-[#713D4B]">
-                    ৳{service.price.toLocaleString("en-BD")}
-                  </p>
-
-                  <p className="mt-2 text-xs text-gray-500">
-                    {service.isActive ? "Active" : "Inactive"}
-                  </p>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+        <ServiceManagement
+          services={services}
+          onRefresh={refreshDashboard}
+        />
 
         <section className="mt-12">
           <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
