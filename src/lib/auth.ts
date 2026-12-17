@@ -3,7 +3,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
 import { APIError } from "better-auth/api";
 import { MongoClient, type Db } from "mongodb";
-
+import { jwt } from "better-auth/plugins";
 const uri = process.env.MONGODB_URI;
 
 if (!uri) {
@@ -84,5 +84,16 @@ export const auth = betterAuth({
     enabled: true,
   },
 
-  plugins: [nextCookies()],
+  plugins: [
+  jwt({
+    jwt: {
+      definePayload: ({ user }) => ({
+        id: user.id,
+        email: user.email,
+        role: user.role,
+      }),
+    },
+  }),
+  nextCookies(),
+],
 });
