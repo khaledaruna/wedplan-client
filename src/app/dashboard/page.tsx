@@ -234,21 +234,30 @@ export default function CustomerDashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-4">
-            <Link
-              href="/services"
-              className="rounded-lg bg-[#713D4B] px-5 py-3 text-sm font-medium text-white hover:bg-[#592F3B]"
-            >
-              Explore Services
-            </Link>
 
-            <Link
-              href="/"
-              className="self-center text-sm text-[#713D4B] underline"
-            >
-              Back to Home
-            </Link>
-          </div>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/profile"
+            className="rounded-lg border border-[#713D4B] px-5 py-3 text-sm font-medium text-[#713D4B] transition hover:bg-[#F3EDE5]"
+          >
+            My Profile
+          </Link>
+
+          <Link
+            href="/services"
+            className="rounded-lg bg-[#713D4B] px-5 py-3 text-sm font-medium text-white hover:bg-[#592F3B]"
+          >
+            Explore Services
+          </Link>
+
+          <Link
+            href="/"
+            className="self-center text-sm text-[#713D4B] underline"
+          >
+            Back to Home
+          </Link>
+        </div>
+
         </div>
 
         {error && (

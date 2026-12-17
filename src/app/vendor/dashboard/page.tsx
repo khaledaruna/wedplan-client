@@ -242,8 +242,7 @@ export default function VendorDashboardPage() {
   ).length;
 
   const approvedServices = services.filter(
-    (service) => service.status === "approved",
-  ).length;
+    (service) => service.isActive).length;
 
   const pendingBookings = bookings.filter(
     (booking) => booking.status === "pending",
@@ -289,12 +288,23 @@ export default function VendorDashboardPage() {
             </p>
           </div>
 
-          <Link
-            href="/"
-            className="text-sm font-medium text-[#713D4B] underline"
-          >
-            Back to Home
-          </Link>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/profile"
+                className="rounded-lg border border-[#713D4B] px-5 py-3 text-sm font-medium text-[#713D4B] transition hover:bg-[#F3EDE5]"
+              >
+                My Profile
+              </Link>
+
+              <Link
+                href="/"
+                className="text-sm font-medium text-[#713D4B] underline"
+              >
+                Back to Home
+              </Link>
+            </div>
+
         </div>
 
         {error && (
