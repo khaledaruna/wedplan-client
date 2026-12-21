@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image"
+import Image from "next/image";
+
 type ServiceStatus = "pending" | "approved" | "rejected";
 type UserRole = "customer" | "vendor";
 type UserFilter = "all" | UserRole;
@@ -29,6 +30,18 @@ interface AdminUser {
   createdAt?: string | null;
 }
 
+interface AdminTransaction {
+  id: string;
+  userId: string;
+  customerEmail: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  stripeCheckoutSessionId: string;
+  stripeSubscriptionId: string | null;
+  createdAt: string;
+}
+
 type FilterType = "all" | ServiceStatus;
 
 const API_URL = (
@@ -42,6 +55,10 @@ const ADMIN_SERVICES_URL = API_URL.endsWith("/api")
 const ADMIN_USERS_URL = API_URL.endsWith("/api")
   ? `${API_URL}/admin/users`
   : `${API_URL}/api/admin/users`;
+
+const ADMIN_TRANSACTIONS_URL = API_URL.endsWith("/api")
+  ? `${API_URL}/admin/transactions`
+  : `${API_URL}/api/admin/transactions`;
 
 async function getAdminToken(): Promise<string> {
   const tokenResponse = await fetch("/api/auth/token");
@@ -97,19 +114,54 @@ async function requestAdminUsers(): Promise<AdminUser[]> {
   return result.data ?? [];
 }
 
+async function requestAdminTransactions(): Promise<AdminTransaction[]> {
+  const token = await getAdminToken();
+
+  const response = await fetch(ADMIN_TRANSACTIONS_URL, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to load transactions.");
+  }
+
+  return result.data ?? [];
+}
+
+function formatTransactionAmount(amount: number, currency: string): string {
+  const normalizedCurrency = (currency || "bdt").toUpperCase();
+  const formatted = (amount / 100).toLocaleString("en-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  if (normalizedCurrency === "BDT") {
+    return `৳${formatted}`;
+  }
+
+  return `${normalizedCurrency} ${formatted}`;
+}
+
 export default function AdminDashboardPage() {
   const [services, setServices] = useState<AdminService[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [transactions, setTransactions] = useState<AdminTransaction[]>([]);
 
   const [filter, setFilter] = useState<FilterType>("all");
   const [userFilter, setUserFilter] = useState<UserFilter>("all");
 
   const [loading, setLoading] = useState(true);
   const [usersLoading, setUsersLoading] = useState(true);
+  const [transactionsLoading, setTransactionsLoading] = useState(true);
 
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [processingUserId, setProcessingUserId] = useState<string | null>(
-    null
+    null,
   );
 
   const [error, setError] = useState("");
@@ -127,7 +179,7 @@ export default function AdminDashboardPage() {
       .catch((err: unknown) => {
         if (isMounted) {
           setError(
-            err instanceof Error ? err.message : "Failed to load services."
+            err instanceof Error ? err.message : "Failed to load services.",
           );
         }
       })
@@ -154,13 +206,42 @@ export default function AdminDashboardPage() {
       .catch((err: unknown) => {
         if (isMounted) {
           setError(
-            err instanceof Error ? err.message : "Failed to load users."
+            err instanceof Error ? err.message : "Failed to load users.",
           );
         }
       })
       .finally(() => {
         if (isMounted) {
           setUsersLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    requestAdminTransactions()
+      .then((data) => {
+        if (isMounted) {
+          setTransactions(data);
+        }
+      })
+      .catch((err: unknown) => {
+        if (isMounted) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load transactions.",
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setTransactionsLoading(false);
         }
       });
 
@@ -197,6 +278,20 @@ export default function AdminDashboardPage() {
     }
   }
 
+  async function handleRefreshTransactions() {
+    try {
+      setTransactionsLoading(true);
+      setError("");
+
+      const data = await requestAdminTransactions();
+      setTransactions(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setTransactionsLoading(false);
+    }
+  }
+
   const statistics = useMemo(
     () => ({
       total: services.length,
@@ -204,7 +299,7 @@ export default function AdminDashboardPage() {
       approved: services.filter((item) => item.status === "approved").length,
       rejected: services.filter((item) => item.status === "rejected").length,
     }),
-    [services]
+    [services],
   );
 
   const userStatistics = useMemo(
@@ -214,20 +309,36 @@ export default function AdminDashboardPage() {
       vendors: users.filter((user) => user.role === "vendor").length,
       blocked: users.filter((user) => user.isBlocked).length,
     }),
-    [users]
+    [users],
   );
 
+  const transactionStatistics = useMemo(() => {
+    const paidTransactions = transactions.filter(
+      (txn) => txn.status.toLowerCase() === "paid",
+    );
+    const totalRevenue = paidTransactions.reduce(
+      (sum, txn) => sum + (txn.amount || 0),
+      0,
+    );
+
+    return {
+      count: transactions.length,
+      paidCount: paidTransactions.length,
+      totalRevenue,
+    };
+  }, [transactions]);
+
   const filteredServices = services.filter(
-    (service) => filter === "all" || service.status === filter
+    (service) => filter === "all" || service.status === filter,
   );
 
   const filteredUsers = users.filter(
-    (user) => userFilter === "all" || user.role === userFilter
+    (user) => userFilter === "all" || user.role === userFilter,
   );
 
   async function reviewService(
     serviceId: string,
-    action: "approve" | "reject"
+    action: "approve" | "reject",
   ) {
     try {
       setProcessingId(serviceId);
@@ -243,7 +354,7 @@ export default function AdminDashboardPage() {
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
 
       const result = await response.json();
@@ -260,8 +371,8 @@ export default function AdminDashboardPage() {
                 status: action === "approve" ? "approved" : "rejected",
                 isActive: action === "approve",
               }
-            : service
-        )
+            : service,
+        ),
       );
 
       setMessage(result.message || `Service ${action}d successfully.`);
@@ -278,7 +389,7 @@ export default function AdminDashboardPage() {
     const action = nextBlockedStatus ? "block" : "unblock";
 
     const confirmed = window.confirm(
-      `Are you sure you want to ${action} ${user.name}'s account?`
+      `Are you sure you want to ${action} ${user.name}'s account?`,
     );
 
     if (!confirmed) return;
@@ -290,19 +401,16 @@ export default function AdminDashboardPage() {
 
       const token = await getAdminToken();
 
-      const response = await fetch(
-        `${ADMIN_USERS_URL}/${user.id}/status`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            isBlocked: nextBlockedStatus,
-          }),
-        }
-      );
+      const response = await fetch(`${ADMIN_USERS_URL}/${user.id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          isBlocked: nextBlockedStatus,
+        }),
+      });
 
       const result = await response.json();
 
@@ -312,15 +420,11 @@ export default function AdminDashboardPage() {
 
       setUsers((previous) =>
         previous.map((item) =>
-          item.id === user.id
-            ? { ...item, isBlocked: nextBlockedStatus }
-            : item
-        )
+          item.id === user.id ? { ...item, isBlocked: nextBlockedStatus } : item,
+        ),
       );
 
-      setMessage(
-        result.message || `User ${action}ed successfully.`
-      );
+      setMessage(result.message || `User ${action}ed successfully.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -346,7 +450,8 @@ export default function AdminDashboardPage() {
               Admin Dashboard
             </h1>
             <p className="mt-2 text-sm text-gray-500">
-              Monitor and manage wedding services and platform users.
+              Monitor and manage wedding services, platform users, and
+              subscriptions.
             </p>
           </div>
 
@@ -442,7 +547,7 @@ export default function AdminDashboardPage() {
                   >
                     {item}
                   </button>
-                )
+                ),
               )}
             </div>
           </div>
@@ -580,7 +685,7 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* User Management */}
-        <section className="overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
+        <section className="mb-10 overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
           <div className="flex flex-col justify-between gap-4 border-b border-[#E8DFD3] p-5 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-serif text-2xl text-[#713D4B]">
@@ -606,7 +711,7 @@ export default function AdminDashboardPage() {
                     >
                       {item === "all" ? "All Users" : item}
                     </button>
-                  )
+                  ),
                 )}
               </div>
 
@@ -670,9 +775,7 @@ export default function AdminDashboardPage() {
                         </div>
                       </td>
 
-                      <td className="px-5 py-4 text-gray-600">
-                        {user.email}
-                      </td>
+                      <td className="px-5 py-4 text-gray-600">{user.email}</td>
 
                       <td className="px-5 py-4">
                         <span
@@ -723,8 +826,126 @@ export default function AdminDashboardPage() {
           )}
         </section>
 
+        {/* Transaction Statistics */}
+        <section className="mb-6 grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-[#E8DFD3] bg-white p-5 shadow-sm">
+            <p className="text-sm text-gray-500">Total Transactions</p>
+            <p className="mt-3 text-3xl font-semibold text-[#713D4B]">
+              {transactionsLoading ? "..." : transactionStatistics.count}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E8DFD3] bg-white p-5 shadow-sm">
+            <p className="text-sm text-gray-500">Paid Subscriptions</p>
+            <p className="mt-3 text-3xl font-semibold text-green-700">
+              {transactionsLoading ? "..." : transactionStatistics.paidCount}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E8DFD3] bg-white p-5 shadow-sm">
+            <p className="text-sm text-gray-500">Recorded Revenue</p>
+            <p className="mt-3 text-3xl font-semibold text-[#713D4B]">
+              {transactionsLoading
+                ? "..."
+                : formatTransactionAmount(
+                    transactionStatistics.totalRevenue,
+                    transactions[0]?.currency || "bdt",
+                  )}
+            </p>
+          </div>
+        </section>
+
+        {/* Subscription Transactions */}
+        <section className="overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#E8DFD3] p-5 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-serif text-2xl text-[#713D4B]">
+                Subscription Transactions
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Stripe checkout payments recorded from webhook events.
+              </p>
+            </div>
+
+            <button
+              onClick={() => void handleRefreshTransactions()}
+              disabled={transactionsLoading}
+              className="rounded-lg border border-[#E8DFD3] px-4 py-2 text-xs font-semibold text-[#713D4B] hover:bg-[#F5F0E9] disabled:opacity-50"
+            >
+              {transactionsLoading ? "Loading..." : "Refresh Transactions"}
+            </button>
+          </div>
+
+          {transactionsLoading ? (
+            <div className="p-12 text-center text-sm text-gray-500">
+              Loading transactions...
+            </div>
+          ) : transactions.length === 0 ? (
+            <div className="p-12 text-center">
+              <p className="font-medium text-[#713D4B]">No transactions yet</p>
+              <p className="mt-2 text-sm text-gray-500">
+                Completed vendor Premium payments will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-left text-sm">
+                <thead className="bg-[#FAF8F4] text-xs uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th className="px-5 py-4">Customer</th>
+                    <th className="px-5 py-4">Amount</th>
+                    <th className="px-5 py-4">Status</th>
+                    <th className="px-5 py-4">Stripe Session</th>
+                    <th className="px-5 py-4">Date</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-[#F0EAE2]">
+                  {transactions.map((txn) => (
+                    <tr key={txn.id} className="hover:bg-[#FDFBF8]">
+                      <td className="px-5 py-4">
+                        <p className="font-semibold text-[#713D4B]">
+                          {txn.customerEmail || "Vendor Account"}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-400">
+                          User ID: {txn.userId}
+                        </p>
+                      </td>
+
+                      <td className="px-5 py-4 font-medium text-gray-700">
+                        {formatTransactionAmount(txn.amount, txn.currency)}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold capitalize text-green-700">
+                          {txn.status}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4 text-xs text-gray-600">
+                        <p className="font-mono">{txn.stripeCheckoutSessionId}</p>
+                        {txn.stripeSubscriptionId && (
+                          <p className="mt-1 font-mono text-gray-400">
+                            Sub: {txn.stripeSubscriptionId}
+                          </p>
+                        )}
+                      </td>
+
+                      <td className="px-5 py-4 text-gray-600">
+                        {txn.createdAt
+                          ? new Date(txn.createdAt).toLocaleDateString()
+                          : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
         <p className="mt-6 text-center text-xs text-gray-400">
-          WedPlan Admin Panel · Service and user management
+          WedPlan Admin Panel · Service, user, and subscription management
         </p>
       </div>
     </main>
