@@ -6,11 +6,7 @@ import ServiceManagement from "@/components/vendor/ServiceManagement";
 
 type ServiceStatus = "pending" | "approved" | "rejected";
 
-type BookingStatus =
-  | "pending"
-  | "accepted"
-  | "rejected"
-  | "cancelled";
+type BookingStatus = "pending" | "accepted" | "rejected" | "cancelled";
 
 interface VendorService {
   _id: string;
@@ -38,6 +34,17 @@ interface VendorBooking {
   };
 }
 
+interface SubscriptionStatus {
+  plan?: string;
+  status?: string;
+  isPremium?: boolean;
+  currentPeriodEnd?: string;
+  cancelAtPeriodEnd?: boolean;
+  price?: number;
+  currency?: string;
+  [key: string]: unknown;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -48,14 +55,9 @@ const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const API_BASE = API_URL.endsWith("/api")
-  ? API_URL
-  : `${API_URL}/api`;
+const API_BASE = API_URL.endsWith("/api") ? API_URL : `${API_URL}/api`;
 
-async function fetchVendorDashboardData(): Promise<{
-  services: VendorService[];
-  bookings: VendorBooking[];
-}> {
+async function getAuthToken(): Promise<string> {
   const tokenResponse = await fetch("/api/auth/token");
 
   if (!tokenResponse.ok) {
@@ -68,14 +70,26 @@ async function fetchVendorDashboardData(): Promise<{
     throw new Error("Authentication token is missing. Please sign in again.");
   }
 
+  return tokenData.token as string;
+}
+
+async function fetchVendorDashboardData(): Promise<{
+  services: VendorService[];
+  bookings: VendorBooking[];
+  subscription: SubscriptionStatus | null;
+}> {
+  const token = await getAuthToken();
+
   const headers = {
-    Authorization: `Bearer ${tokenData.token}`,
+    Authorization: `Bearer ${token}`,
   };
 
-  const [servicesResponse, bookingsResponse] = await Promise.all([
-    fetch(`${API_BASE}/services/my-services`, { headers }),
-    fetch(`${API_BASE}/bookings/vendor`, { headers }),
-  ]);
+  const [servicesResponse, bookingsResponse, subscriptionResponse] =
+    await Promise.all([
+      fetch(`${API_BASE}/services/my-services`, { headers }),
+      fetch(`${API_BASE}/bookings/vendor`, { headers }),
+      fetch(`${API_BASE}/subscriptions/status`, { headers }),
+    ]);
 
   if (!servicesResponse.ok || !bookingsResponse.ok) {
     throw new Error("Unable to load vendor dashboard data.");
@@ -87,9 +101,18 @@ async function fetchVendorDashboardData(): Promise<{
   const bookingsResult: ApiResponse<VendorBooking[]> =
     await bookingsResponse.json();
 
+  let subscription: SubscriptionStatus | null = null;
+  if (subscriptionResponse.ok) {
+    const subscriptionResult = await subscriptionResponse.json();
+    subscription =
+      (subscriptionResult?.data as SubscriptionStatus) ??
+      (subscriptionResult as SubscriptionStatus);
+  }
+
   return {
     services: servicesResult.data || [],
     bookings: bookingsResult.data || [],
+    subscription,
   };
 }
 
@@ -136,9 +159,13 @@ function StatCard({
 export default function VendorDashboardPage() {
   const [services, setServices] = useState<VendorService[]>([]);
   const [bookings, setBookings] = useState<VendorBooking[]>([]);
+  const [subscriptionData, setSubscriptionData] =
+    useState<SubscriptionStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [actionLoading, setActionLoading] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   const refreshDashboard = useCallback(async () => {
     try {
@@ -146,6 +173,7 @@ export default function VendorDashboardPage() {
       const data = await fetchVendorDashboardData();
       setServices(data.services);
       setBookings(data.bookings);
+      setSubscriptionData(data.subscription);
     } catch (err) {
       setError(
         err instanceof Error
@@ -167,6 +195,17 @@ export default function VendorDashboardPage() {
         setError("");
         setServices(data.services);
         setBookings(data.bookings);
+        setSubscriptionData(data.subscription);
+
+        const params = new URLSearchParams(window.location.search);
+        const subResult = params.get("subscription");
+        if (subResult === "success") {
+          setNotice(
+            "Payment completed! Your Premium subscription status has been refreshed.",
+          );
+        } else if (subResult === "cancelled") {
+          setNotice("Checkout was cancelled. You are still on the Free plan.");
+        }
       } catch (err) {
         if (ignore) return;
         setError(
@@ -188,6 +227,52 @@ export default function VendorDashboardPage() {
     };
   }, []);
 
+  const handleUpgradeToPremium = async () => {
+    try {
+      setCheckoutLoading(true);
+      setError("");
+      setNotice("");
+
+      const token = await getAuthToken();
+
+      const response = await fetch(`${API_BASE}/subscriptions/checkout`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || "Unable to start Stripe checkout session.",
+        );
+      }
+
+      const checkoutUrl =
+        result?.url ||
+        result?.data?.url ||
+        result?.checkoutUrl ||
+        result?.data?.checkoutUrl;
+
+      if (!checkoutUrl) {
+        throw new Error("Stripe checkout URL was not returned by the server.");
+      }
+
+      window.location.href = checkoutUrl;
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to initiate Premium upgrade.",
+      );
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
   const updateBooking = async (
     bookingId: string,
     action: "accept" | "reject",
@@ -196,20 +281,14 @@ export default function VendorDashboardPage() {
       setActionLoading(bookingId);
       setError("");
 
-      const tokenResponse = await fetch("/api/auth/token");
-
-      if (!tokenResponse.ok) {
-        throw new Error("Unable to retrieve your authentication token.");
-      }
-
-      const tokenData = await tokenResponse.json();
+      const token = await getAuthToken();
 
       const response = await fetch(
         `${API_BASE}/bookings/${bookingId}/${action}`,
         {
           method: "PATCH",
           headers: {
-            Authorization: `Bearer ${tokenData.token}`,
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
         },
@@ -224,9 +303,7 @@ export default function VendorDashboardPage() {
       await refreshDashboard();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to update booking.",
+        err instanceof Error ? err.message : "Failed to update booking.",
       );
     } finally {
       setActionLoading("");
@@ -242,7 +319,8 @@ export default function VendorDashboardPage() {
   ).length;
 
   const approvedServices = services.filter(
-    (service) => service.isActive).length;
+    (service) => service.status === "approved",
+  ).length;
 
   const pendingBookings = bookings.filter(
     (booking) => booking.status === "pending",
@@ -256,9 +334,18 @@ export default function VendorDashboardPage() {
     (booking) => booking.status === "rejected",
   ).length;
 
-  // Premium subscription will be connected to verified
-  // subscription data in the payment integration step.
-  const subscription = "Free";
+  const isPremium =
+    Boolean(subscriptionData?.isPremium) ||
+    subscriptionData?.plan?.toLowerCase() === "premium" ||
+    subscriptionData?.status?.toLowerCase() === "active";
+
+  const subscriptionLabel = isPremium ? "Premium" : "Free";
+
+  const premiumFeeLabel =
+    process.env.NEXT_PUBLIC_PREMIUM_FEE ||
+    (subscriptionData?.price
+      ? `${subscriptionData.currency?.toUpperCase() || "USD"} ${subscriptionData.price}`
+      : "Configured in Stripe");
 
   if (loading) {
     return (
@@ -288,24 +375,28 @@ export default function VendorDashboardPage() {
             </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/profile"
+              className="rounded-lg border border-[#713D4B] px-5 py-3 text-sm font-medium text-[#713D4B] transition hover:bg-[#F3EDE5]"
+            >
+              My Profile
+            </Link>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/profile"
-                className="rounded-lg border border-[#713D4B] px-5 py-3 text-sm font-medium text-[#713D4B] transition hover:bg-[#F3EDE5]"
-              >
-                My Profile
-              </Link>
-
-              <Link
-                href="/"
-                className="text-sm font-medium text-[#713D4B] underline"
-              >
-                Back to Home
-              </Link>
-            </div>
-
+            <Link
+              href="/"
+              className="text-sm font-medium text-[#713D4B] underline"
+            >
+              Back to Home
+            </Link>
+          </div>
         </div>
+
+        {notice && (
+          <div className="mt-8 rounded-lg border border-[#E8DFD3] bg-[#F5EBDD] p-4 text-sm text-[#713D4B]">
+            {notice}
+          </div>
+        )}
 
         {error && (
           <div
@@ -374,9 +465,10 @@ export default function VendorDashboardPage() {
 
             <StatCard
               label="Rejected Services"
-              value={services.filter(
-                (service) => service.status === "rejected",
-              ).length}
+              value={
+                services.filter((service) => service.status === "rejected")
+                  .length
+              }
               description="Services requiring attention"
             />
           </div>
@@ -395,20 +487,50 @@ export default function VendorDashboardPage() {
             </div>
 
             <span className="w-fit rounded-full bg-[#F5EBDD] px-4 py-2 text-sm font-semibold text-[#713D4B]">
-              {subscription} Plan
+              {subscriptionLabel} Plan
             </span>
           </div>
 
-          <p className="mt-5 text-sm text-gray-600">
-            Free plan: You can publish up to 3 active services.
-            Upgrade to Premium for unlimited services and promotional benefits.
-          </p>
+          {isPremium ? (
+            <div className="mt-5 text-sm text-gray-600">
+              <p>
+                You are on the <strong>Premium Plan</strong> with unlimited
+                active services and promotional benefits.
+              </p>
+              {subscriptionData?.currentPeriodEnd && (
+                <p className="mt-2 text-xs text-gray-500">
+                  Current period ends:{" "}
+                  {new Date(
+                    subscriptionData.currentPeriodEnd,
+                  ).toLocaleDateString()}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="mt-5 flex flex-col gap-4 border-t border-[#E8DFD3] pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm text-gray-600">
+                <p>
+                  Free plan: You can publish up to 3 active services. Upgrade to
+                  Premium for unlimited services and promotional benefits.
+                </p>
+                <p className="mt-2 font-medium text-[#713D4B]">
+                  Premium Fee: {premiumFeeLabel}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleUpgradeToPremium()}
+                disabled={checkoutLoading}
+                className="w-fit shrink-0 rounded-lg bg-[#713D4B] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#592F3B] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {checkoutLoading ? "Redirecting..." : "Upgrade to Premium"}
+              </button>
+            </div>
+          )}
         </section>
 
-        <ServiceManagement
-          services={services}
-          onRefresh={refreshDashboard}
-        />
+        <ServiceManagement services={services} onRefresh={refreshDashboard} />
 
         <section className="mt-12">
           <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
@@ -460,8 +582,7 @@ export default function VendorDashboardPage() {
                     </p>
 
                     <p>
-                      <strong>Event location:</strong>{" "}
-                      {booking.eventLocation}
+                      <strong>Event location:</strong> {booking.eventLocation}
                     </p>
 
                     <p>
