@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Eye, EyeOff } from "lucide-react";
@@ -83,6 +82,7 @@ export default function LoginForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [googlePending, setGooglePending] = useState(false);
 
   function switchMode(reset: boolean) {
     setResetMode(reset);
@@ -91,6 +91,31 @@ export default function LoginForm() {
     setNotice("");
   }
 
+  async function handleGoogleSignIn() {
+    if (pending || googlePending) return;
+
+    setError("");
+    setGooglePending(true);
+
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/auth/callback",
+        newUserCallbackURL: "/auth/callback",
+        errorCallbackURL: "/login?error=google",
+      });
+
+      if (result.error) {
+        setError(
+          result.error.message || "Google sign-in failed. Please try again."
+        );
+        setGooglePending(false);
+      }
+    } catch {
+      setError("Unable to connect to Google. Please try again.");
+      setGooglePending(false);
+    }
+  }
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -181,7 +206,7 @@ export default function LoginForm() {
     <form
       onSubmit={handleSubmit}
       aria-busy={pending}
-      className="grid gap-5"
+      className="grid gap-5 max-w-[60%] p-4"
     >
       {resetMode && (
         <div>
@@ -274,7 +299,6 @@ export default function LoginForm() {
           {notice}
         </p>
       )}
-
       <button
         type="submit"
         disabled={pending}
@@ -299,6 +323,31 @@ export default function LoginForm() {
           <ArrowLeft size={15} aria-hidden="true" />
           Back to login
         </button>
+      )}
+
+      {!resetMode && (
+        <>
+          <div className="relative flex items-center">
+            <div className="flex-1 border-t border-border" />
+            <span className="px-4 text-xs text-muted-foreground">
+              OR CONTINUE WITH
+            </span>
+            <div className="flex-1 border-t border-border" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={pending || googlePending}
+            className={`inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-sm border border-input bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 ${focusStyle}`}
+          >
+            <span className="font-bold text-lg" aria-hidden="true">
+              G
+            </span>
+
+            {googlePending ? "Connecting to Google..." : "Continue with Google"}
+          </button>
+        </>
       )}
     </form>
   );

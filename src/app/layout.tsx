@@ -1,28 +1,38 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-cormorant",
+  display: "swap",
 });
 
 const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-dm-sans",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "WedPlan | Make Your Wedding Unforgettable",
+    default: "WedPlan | Wedding connection",
     template: "%s | WedPlan",
   },
   description:
-    "Discover trusted wedding photographers, venues, decorators, caterers, and more. Plan your perfect wedding with WedPlan.",
+    "Connect with trusted wedding photographers, venues, decorators, caterers, and other wedding professionals. Plan your perfect wedding with WedPlan.",
 };
+
+const themeScript = `
+  try {
+    const savedTheme = localStorage.getItem("wedplan-theme");
+    const theme = savedTheme === "dark" ? "dark" : "light";
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.style.colorScheme = theme;
+  } catch {}
+`;
 
 export default function RootLayout({
   children,
@@ -32,13 +42,15 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${dmSans.variable} ${cormorant.variable}`}
     >
-      <body className="min-h-screen flex flex-col antialiased">
-        {children}
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        </head>
+      <body suppressHydrationWarning className="flex min-h-screen flex-col antialiased">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );
 }
-
-

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import ServiceFilters, {
@@ -9,36 +11,57 @@ import ServiceFilters, {
 import ServiceGrid from "@/components/services/ServiceGrid";
 import { getServices, type Service } from "@/lib/api";
 
-export default function ServicesPage() {
+const CATEGORY_OPTIONS = [
+  "Photography & Videography",
+  "Wedding Venues",
+  "Decoration & Florist",
+  "Catering Services",
+  "Makeup & Styling",
+  "Wedding Fashion",
+];
+
+function normalizeCategory(value: string): string {
+  const normalized = value.trim().toLowerCase();
+  if (
+    normalized === "decoration & florists" ||
+    normalized === "decoration & florist"
+  ) {
+    return "decoration";
+  }
+  return normalized;
+}
+
+function ServicesContent() {
+  const searchParams = useSearchParams();
+  const categoryFromUrl = searchParams.get("category")?.trim() || "";
+
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
-
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [manualCategory, setManualCategory] = useState<string | null>(null);
   const [selectedLocation, setSelectedLocation] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("default");
+  const [retryCount, setRetryCount] = useState(0);
 
+  const selectedCategory = manualCategory ?? categoryFromUrl;
+
+  // Load services. Increasing retryCount triggers another request.
   useEffect(() => {
     let isMounted = true;
 
-    const fetchServices = async () => {
+    async function loadServices() {
       try {
         setLoading(true);
-        setError("");
-
+        setError(null);
         const data = await getServices();
-
         if (isMounted) {
           setServices(data);
         }
       } catch (err) {
         if (isMounted) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "Something went wrong while loading services."
+            err instanceof Error ? err.message : "Failed to load services."
           );
         }
       } finally {
@@ -46,150 +69,191 @@ export default function ServicesPage() {
           setLoading(false);
         }
       }
-    };
+    }
 
-    fetchServices();
+    loadServices();
 
     return () => {
       isMounted = false;
     };
   }, [retryCount]);
 
-  const categories = useMemo(
-    () => [...new Set(services.map((service) => service.category))].sort(),
-    [services]
-  );
+  // Create location options from the available services.
+  const locations = useMemo(() => {
+    return Array.from(
+      new Set(
+        services
+          .map((service) => service.location.trim())
+          .filter(Boolean)
+      )
+    ).sort((a, b) => a.localeCompare(b));
+  }, [services]);
 
-  const locations = useMemo(
-    () => [...new Set(services.map((service) => service.location))].sort(),
-    [services]
-  );
-
+  // Apply search, category, location, and price filters.
   const filteredServices = useMemo(() => {
-    let result = [...services];
+    const query = searchTerm.trim().toLowerCase();
 
-    if (searchTerm.trim()) {
-      const search = searchTerm.toLowerCase().trim();
+    const results = services.filter((service) => {
+      const matchesCategory =
+        !selectedCategory ||
+        normalizeCategory(service.category) ===
+          normalizeCategory(selectedCategory);
+      const matchesLocation =
+        !selectedLocation || service.location === selectedLocation;
+      const vendorName = service.vendor?.name?.toLowerCase() ?? "";
+      const matchesSearch =
+        !query ||
+        service.serviceName.toLowerCase().includes(query) ||
+        service.category.toLowerCase().includes(query) ||
+        service.location.toLowerCase().includes(query) ||
+        service.description.toLowerCase().includes(query) ||
+        vendorName.includes(query);
 
-      result = result.filter((service) =>
-        service.serviceName.toLowerCase().includes(search)
-      );
-    }
-
-    if (selectedCategory) {
-      result = result.filter(
-        (service) => service.category === selectedCategory
-      );
-    }
-
-    if (selectedLocation) {
-      result = result.filter(
-        (service) => service.location === selectedLocation
-      );
-    }
+      return matchesCategory && matchesLocation && matchesSearch;
+    });
 
     if (sortOrder === "low-high") {
-      result.sort((a, b) => a.price - b.price);
+      results.sort((a, b) => a.price - b.price);
     } else if (sortOrder === "high-low") {
-      result.sort((a, b) => b.price - a.price);
+      results.sort((a, b) => b.price - a.price);
     }
 
-    return result;
-  }, [
-    services,
-    searchTerm,
-    selectedCategory,
-    selectedLocation,
-    sortOrder,
-  ]);
+    return results;
+  }, [services, searchTerm, selectedCategory, selectedLocation, sortOrder]);
 
-  const resetFilters = () => {
+  function resetFilters() {
     setSearchTerm("");
-    setSelectedCategory("");
+    setManualCategory("");
     setSelectedLocation("");
     setSortOrder("default");
-  };
+  }
 
   return (
-    <>
+    <main className="flex min-h-screen flex-col bg-background text-foreground">
       <Navbar />
 
-      <main className="min-h-screen bg-[#FAF8F4]">
-        <section className="border-b border-[#eee7df] bg-white px-5 py-16 text-center sm:py-20">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.25em] text-[#b08b68]">
-            Make Your Day Special
+      <section className="border-b border-border bg-secondary/60 py-14">
+        <div className="mx-auto max-w-7xl px-5 lg:px-8">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.25em] text-[#A77C83] uppercase">
+            <Sparkles size={14} />
+            Curated Marketplace
           </p>
 
-          <h1 className="font-[var(--font-cormorant)] text-4xl font-semibold text-[#392d2b] sm:text-5xl">
-            Explore Wedding Services
+          <h1 className="mt-3 font-[family-name:var(--font-cormorant)] text-5xl font-medium sm:text-6xl">
+            Wedding Services
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#827773] sm:text-base">
-            Discover trusted wedding professionals and find the perfect
-            services to bring your dream celebration to life.
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            Browse approved photographers, venues, decorators, caterers, and
+            stylists across Bangladesh.
           </p>
-        </section>
+        </div>
+      </section>
 
-        <section className="mx-auto max-w-7xl px-5 py-12 sm:py-16">
-          <ServiceFilters
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            selectedLocation={selectedLocation}
-            setSelectedLocation={setSelectedLocation}
-            sortOrder={sortOrder}
-            setSortOrder={setSortOrder}
-            categories={categories}
-            locations={locations}
-            onReset={resetFilters}
-          />
+      <section className="mx-auto w-full max-w-7xl flex-1 px-5 py-12 lg:px-8">
+        <ServiceFilters
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          selectedCategory={selectedCategory}
+          setSelectedCategory={(value) => setManualCategory(value)}
+          selectedLocation={selectedLocation}
+          setSelectedLocation={setSelectedLocation}
+          sortOrder={sortOrder}
+          setSortOrder={setSortOrder}
+          categories={CATEGORY_OPTIONS}
+          locations={locations}
+          onReset={resetFilters}
+        />
 
-          <div className="mb-6 mt-10 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold text-[#392d2b]">
-              Available Services
-            </h2>
-
-            {!loading && !error && (
-              <p className="text-sm text-[#827773]">
-                {filteredServices.length}{" "}
-                {filteredServices.length === 1 ? "service" : "services"} found
-              </p>
-            )}
-          </div>
-
+        <div className="mt-8">
           {loading ? (
-            <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((item) => (
+            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, index) => (
                 <div
-                  key={item}
-                  className="h-96 animate-pulse rounded-2xl bg-[#eee7df]"
+                  key={index}
+                  className="h-96 animate-pulse rounded-2xl border border-border bg-card"
                 />
               ))}
             </div>
           ) : error ? (
-            <div className="rounded-2xl border border-red-200 bg-white px-6 py-12 text-center">
-              <h3 className="mb-2 text-xl font-semibold text-[#392d2b]">
-                Unable to load services
-              </h3>
+            <div className="rounded-2xl border border-border bg-card px-6 py-14 text-center">
+              <h2 className="text-xl font-semibold text-foreground">
+                Could not load services
+              </h2>
 
-              <p className="mb-5 text-sm text-red-600">{error}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{error}</p>
 
               <button
                 type="button"
                 onClick={() => setRetryCount((count) => count + 1)}
-                className="rounded-lg bg-[#713d4b] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#5b303c]"
+                className="mt-5 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
               >
                 Try Again
               </button>
             </div>
           ) : (
-            <ServiceGrid services={filteredServices} />
+            <>
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Showing{" "}
+                  <span className="font-semibold text-foreground">
+                    {filteredServices.length}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-foreground">
+                    {services.length}
+                  </span>{" "}
+                  services
+                </p>
+
+                {(searchTerm ||
+                  selectedCategory ||
+                  selectedLocation ||
+                  sortOrder !== "default") && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="text-sm font-medium text-primary transition hover:opacity-75"
+                  >
+                    Clear all filters
+                  </button>
+                )}
+              </div>
+
+              <ServiceGrid services={filteredServices} />
+            </>
           )}
-        </section>
-      </main>
+        </div>
+      </section>
 
       <Footer />
-    </>
+    </main>
+  );
+}
+
+export default function ServicesPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen flex-col bg-background text-foreground">
+          <Navbar />
+
+          <section className="mx-auto w-full max-w-7xl flex-1 px-5 py-14 lg:px-8">
+            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="h-96 animate-pulse rounded-2xl border border-border bg-card"
+                />
+              ))}
+            </div>
+          </section>
+
+          <Footer />
+        </main>
+      }
+    >
+      <ServicesContent />
+    </Suspense>
   );
 }

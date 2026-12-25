@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
+import { authClient } from "@/lib/auth-client";
 
 interface UserProfile {
   name: string;
@@ -21,15 +22,18 @@ export default function ProfilePage() {
   const [image, setImage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [linkingGoogle, setLinkingGoogle] = useState(false);
 
   useEffect(() => {
     async function fetchProfile() {
       try {
-        const tokenResponse = await fetch("/api/auth/token");
-        const tokenData = await tokenResponse.json();
+        const { data: tokenData, error: tokenError } =
+          await authClient.token();
 
-        if (!tokenResponse.ok || !tokenData.token) {
-          throw new Error("Please log in to view your profile.");
+        if (tokenError || !tokenData?.token) {
+          throw new Error(
+            tokenError?.message || "Please log in to view your profile."
+          );
         }
 
         const response = await fetch(`${API_BASE}/api/profile/me`, {
@@ -61,6 +65,30 @@ export default function ProfilePage() {
     fetchProfile();
   }, []);
 
+  async function handleLinkGoogle() {
+    setLinkingGoogle(true);
+
+    try {
+      const result = await authClient.linkSocial({
+        provider: "google",
+        callbackURL: "/auth/callback",
+      });
+
+      if (result.error) {
+        throw new Error(
+          result.error.message || "Failed to connect Google account."
+        );
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to connect Google account."
+      );
+      setLinkingGoogle(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -72,11 +100,14 @@ export default function ProfilePage() {
     setSaving(true);
 
     try {
-      const tokenResponse = await fetch("/api/auth/token");
-      const tokenData = await tokenResponse.json();
+      const { data: tokenData, error: tokenError } =
+        await authClient.token();
 
-      if (!tokenResponse.ok || !tokenData.token) {
-        throw new Error("Your session has expired. Please log in again.");
+      if (tokenError || !tokenData?.token) {
+        throw new Error(
+          tokenError?.message ||
+            "Your session has expired. Please log in again."
+        );
       }
 
       const response = await fetch(`${API_BASE}/api/profile/me`, {
@@ -151,21 +182,21 @@ export default function ProfilePage() {
         </div>
 
         <section className="rounded-2xl border border-[#E9E1D7] bg-white p-6 shadow-sm md:p-10">
-            <div className="mb-8 flex flex-col items-center">
-                {profile.image ? (
-                    <Image
-                    src={profile.image}
-                    alt="Profile"
-                    width={96}
-                    height={96}
-                    unoptimized
-                    className="h-24 w-24 rounded-full border-4 border-[#F3EDE5] object-cover"
-                    />
-                ) : (
-                    <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#713D4B] text-3xl font-semibold text-white">
-                    {profile.name?.charAt(0).toUpperCase() || "U"}
-                    </div>
-                )}
+          <div className="mb-8 flex flex-col items-center">
+            {profile.image ? (
+              <Image
+                src={profile.image}
+                alt="Profile"
+                width={96}
+                height={96}
+                unoptimized
+                className="h-24 w-24 rounded-full border-4 border-[#F3EDE5] object-cover"
+              />
+            ) : (
+              <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#713D4B] text-3xl font-semibold text-white">
+                {profile.name?.charAt(0).toUpperCase() || "U"}
+              </div>
+            )}
 
             <h2 className="mt-4 text-xl font-semibold text-gray-800">
               {profile.name}
@@ -252,13 +283,26 @@ export default function ProfilePage() {
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full rounded-lg bg-[#713D4B] px-6 py-3 font-semibold text-white transition hover:bg-[#5D303D] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {saving ? "Saving Changes..." : "Save Changes"}
-            </button>
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={handleLinkGoogle}
+                disabled={linkingGoogle || saving}
+                className="w-full rounded-lg border border-[#713D4B] px-6 py-3 font-semibold text-[#713D4B] transition hover:bg-[#713D4B] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {linkingGoogle
+                  ? "Connecting Google Account..."
+                  : "Connect Google Account"}
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving || linkingGoogle}
+                className="w-full rounded-lg bg-[#713D4B] px-6 py-3 font-semibold text-white transition hover:bg-[#5D303D] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {saving ? "Saving Changes..." : "Save Changes"}
+              </button>
+            </div>
           </form>
         </section>
       </div>

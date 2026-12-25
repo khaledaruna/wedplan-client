@@ -2,13 +2,17 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export interface Service {
   _id: string;
-  vendorId: string;
+  vendorId?: string;
+  vendor?: {
+    name: string;
+    image: string | null;
+  };
   serviceName: string;
   category: string;
   description: string;
   price: number;
   location: string;
-  images: string[];
+  images: string[] | string;
   status: string;
   isActive: boolean;
   createdAt?: string | { $date: string };

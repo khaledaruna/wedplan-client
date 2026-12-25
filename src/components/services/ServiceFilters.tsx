@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Search, RotateCcw } from "lucide-react";
@@ -32,17 +31,19 @@ export default function ServiceFilters({
   locations,
   onReset,
 }: ServiceFiltersProps) {
+  const selectClassName =
+      "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground outline-none focus:border-primary";
   return (
-    <section className="rounded-2xl border border-[#eee7df] bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-[#392d2b]">
+        <h2 className="text-lg font-semibold text-card-foreground">
           Find Your Wedding Services
         </h2>
 
         <button
           type="button"
           onClick={onReset}
-          className="flex items-center gap-2 text-sm font-medium text-[#713d4b] transition hover:text-[#a46d7c]"
+          className="flex items-center gap-2 text-sm font-medium text-primary transition hover:opacity-80"
         >
           <RotateCcw size={15} />
           Reset Filters
@@ -54,13 +55,13 @@ export default function ServiceFilters({
         <div>
           <label
             htmlFor="service-search"
-            className="mb-2 block text-sm font-medium text-[#665753]"
+            className="mb-2 block text-sm font-medium text-muted-foreground"
           >
             Search Services
           </label>
 
-          <div className="flex items-center gap-2 rounded-lg border border-[#e9e1d9] px-3 focus-within:border-[#713d4b]">
-            <Search size={17} className="text-[#9b8b7c]" />
+          <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-3 focus-within:border-primary">
+            <Search size={17} className="shrink-0 text-muted-foreground" />
 
             <input
               id="service-search"
@@ -68,8 +69,7 @@ export default function ServiceFilters({
               placeholder="Search by name..."
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              className="h-11 w-full bg-transparent text-sm outline-none"
-            />
+                  className="h-11 w-full bg-transparent text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground"            />
           </div>
         </div>
 
@@ -77,7 +77,7 @@ export default function ServiceFilters({
         <div>
           <label
             htmlFor="service-category"
-            className="mb-2 block text-sm font-medium text-[#665753]"
+            className="mb-2 block text-sm font-medium text-muted-foreground"
           >
             Category
           </label>
@@ -86,14 +86,20 @@ export default function ServiceFilters({
             id="service-category"
             value={selectedCategory}
             onChange={(event) => setSelectedCategory(event.target.value)}
-            className="h-11 w-full rounded-lg border border-[#e9e1d9] bg-white px-3 text-sm outline-none focus:border-[#713d4b]"
+            className={selectClassName}
           >
-            <option value="">All Categories</option>
+            <option className="bg-card text-card-foreground" value="">
+              All Categories
+            </option>
 
             {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
+                <option
+                  key={category}
+                  value={category}
+                  className="bg-card text-card-foreground"
+                >
+                  {category}
+                </option>
             ))}
           </select>
         </div>
@@ -102,7 +108,7 @@ export default function ServiceFilters({
         <div>
           <label
             htmlFor="service-location"
-            className="mb-2 block text-sm font-medium text-[#665753]"
+            className="mb-2 block text-sm font-medium text-foreground"
           >
             Location
           </label>
@@ -111,7 +117,7 @@ export default function ServiceFilters({
             id="service-location"
             value={selectedLocation}
             onChange={(event) => setSelectedLocation(event.target.value)}
-            className="h-11 w-full rounded-lg border border-[#e9e1d9] bg-white px-3 text-sm outline-none focus:border-[#713d4b]"
+            className={selectClassName}
           >
             <option value="">All Locations</option>
 
@@ -127,7 +133,7 @@ export default function ServiceFilters({
         <div>
           <label
             htmlFor="service-sort"
-            className="mb-2 block text-sm font-medium text-[#665753]"
+            className="mb-2 block text-sm font-medium text-muted-foreground"
           >
             Sort by Price
           </label>
@@ -138,7 +144,7 @@ export default function ServiceFilters({
             onChange={(event) =>
               setSortOrder(event.target.value as SortOrder)
             }
-            className="h-11 w-full rounded-lg border border-[#e9e1d9] bg-white px-3 text-sm outline-none focus:border-[#713d4b]"
+            className={selectClassName}
           >
             <option value="default">Default Order</option>
             <option value="low-high">Price: Low to High</option>
