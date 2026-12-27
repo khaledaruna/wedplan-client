@@ -18,6 +18,10 @@ function getDashboardPath(role: UserRole) {
   }
 }
 
+function isValidRole(role: unknown): role is UserRole {
+  return role === "customer" || role === "vendor" || role === "admin";
+}
+
 export default function AuthCallbackPage() {
   const router = useRouter();
   const started = useRef(false);
@@ -28,7 +32,13 @@ export default function AuthCallbackPage() {
 
     async function completeSignIn() {
       try {
-        const result = await authClient.getSession();
+        let result = await authClient.getSession();
+
+        // Brief retry in case the session cookie is still settling after OAuth redirect.
+        if ((result.error || !result.data) && typeof window !== "undefined") {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          result = await authClient.getSession();
+        }
 
         if (result.error || !result.data) {
           toast.error("Google sign-in could not be completed.");
@@ -38,13 +48,11 @@ export default function AuthCallbackPage() {
 
         const role = result.data.user.role;
 
-        if (
-          role !== "customer" &&
-          role !== "vendor" &&
-          role !== "admin"
-        ) {
+        if (!isValidRole(role)) {
           await authClient.signOut();
-          toast.error("Your account has an invalid role.");
+          toast.error(
+            "Your account has no assigned role. Please contact support."
+          );
           router.replace("/login");
           return;
         }

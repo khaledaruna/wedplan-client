@@ -25,6 +25,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [googlePending, setGooglePending] = useState(false);
 
   const {
     register,
@@ -41,7 +42,35 @@ export default function RegisterPage() {
     },
   });
 
+  async function handleGoogleSignUp() {
+    if (isSubmitting || googlePending) return;
+
+    setServerError("");
+    setGooglePending(true);
+
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/auth/callback",
+        newUserCallbackURL: "/auth/callback",
+        errorCallbackURL: "/register?error=google",
+      });
+
+      if (result.error) {
+        setServerError(
+          result.error.message || "Google sign-up failed. Please try again."
+        );
+        setGooglePending(false);
+      }
+    } catch {
+      setServerError("Unable to connect to Google. Please try again.");
+      setGooglePending(false);
+    }
+  }
+
   async function handleRegister(values: RegisterFormValues) {
+    if (isSubmitting || googlePending) return;
+
     setServerError("");
 
     try {
@@ -64,17 +93,15 @@ export default function RegisterPage() {
       router.replace("/login?registered=true");
       router.refresh();
     } catch {
-      setServerError(
-        "Unable to connect to WedPlan. Please try again."
-      );
+      setServerError("Unable to connect to WedPlan. Please try again.");
     }
   }
 
   return (
     <form
       onSubmit={handleSubmit(handleRegister)}
-      aria-busy={isSubmitting}
-      className="grid gap-5"
+      aria-busy={isSubmitting || googlePending}
+      className="mx-auto grid w-full gap-5 p-4 md:w-[60%]"
       noValidate
     >
       <div>
@@ -255,7 +282,7 @@ export default function RegisterPage() {
       {/* Submit */}
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || googlePending}
         className={`group inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-sm bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors duration-200 enabled:hover:bg-primary/85 disabled:opacity-60 ${focusStyle}`}
       >
         {isSubmitting ? "Creating account…" : "Create account"}
@@ -265,6 +292,28 @@ export default function RegisterPage() {
           aria-hidden="true"
           className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
         />
+      </button>
+
+      {/* Google sign-up */}
+      <div className="relative flex items-center">
+        <div className="flex-1 border-t border-border" />
+        <span className="px-4 text-xs text-muted-foreground">
+          OR CONTINUE WITH
+        </span>
+        <div className="flex-1 border-t border-border" />
+      </div>
+
+      <button
+        type="button"
+        onClick={handleGoogleSignUp}
+        disabled={isSubmitting || googlePending}
+        className={`inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-sm border border-input bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 ${focusStyle}`}
+      >
+        <span className="text-lg font-bold" aria-hidden="true">
+          G
+        </span>
+
+        {googlePending ? "Connecting to Google..." : "Continue with Google"}
       </button>
 
       {/* Login link */}

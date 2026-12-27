@@ -116,10 +116,11 @@ export default function LoginForm() {
       setGooglePending(false);
     }
   }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (pending) return;
+    if (pending || googlePending) return;
 
     const form = new FormData(event.currentTarget);
 
@@ -160,7 +161,6 @@ export default function LoginForm() {
       }
 
       // Step 2: Retrieve the authenticated session.
-      // The session contains custom user fields such as role.
       const sessionResult = await authClient.getSession();
 
       if (sessionResult.error || !sessionResult.data) {
@@ -205,8 +205,8 @@ export default function LoginForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      aria-busy={pending}
-      className="grid gap-5 max-w-[60%] p-4"
+      aria-busy={pending || googlePending}
+      className="mx-auto grid w-full gap-5 p-4 md:w-[60%]"
     >
       {resetMode && (
         <div>
@@ -253,7 +253,7 @@ export default function LoginForm() {
 
             <button
               type="button"
-              disabled={pending}
+              disabled={pending || googlePending}
               onClick={() => switchMode(true)}
               className={`inline-flex min-h-11 items-center rounded-sm text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground ${focusStyle}`}
             >
@@ -299,9 +299,10 @@ export default function LoginForm() {
           {notice}
         </p>
       )}
+
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || googlePending}
         className={`group inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-sm bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors duration-200 enabled:hover:bg-primary/85 disabled:opacity-60 ${focusStyle}`}
       >
         {buttonLabel}
@@ -316,7 +317,7 @@ export default function LoginForm() {
       {resetMode && (
         <button
           type="button"
-          disabled={pending}
+          disabled={pending || googlePending}
           onClick={() => switchMode(false)}
           className={`inline-flex min-h-11 w-fit items-center gap-2 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground ${focusStyle}`}
         >
@@ -341,7 +342,7 @@ export default function LoginForm() {
             disabled={pending || googlePending}
             className={`inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-sm border border-input bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 ${focusStyle}`}
           >
-            <span className="font-bold text-lg" aria-hidden="true">
+            <span className="text-lg font-bold" aria-hidden="true">
               G
             </span>
 
