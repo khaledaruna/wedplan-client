@@ -70,11 +70,11 @@ git clone https://github.com/khaledaruna/wedplan-client.git
 cd wedplan-client
 
 
-2. Install dependencies
+### 2. Install dependencies
 npm install
 
 
-3. Configure environment variables
+### 3. Configure environment variables
 Create a .env.local file in the project root.
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_API_URL=http://localhost:5000
@@ -98,48 +98,61 @@ Use your own credentials. Never commit .env.local or expose authentication secre
 The API URL should be the backend origin, without an additional /api suffix.
 
 Configure Google OAuth redirect settings and production environment variables according to your deployed application URLs.
-4. Run the development server
+
+### 4.Run the development server
+
 npm run dev
 
 
 Open:
 
 http://localhost:3000
-5. Run ESLint
+
+### 5. Run ESLint
+
 npm run lint
 
 
-6. Check TypeScript
+### 6. Check TypeScript
+
 npx tsc --noEmit
 
 
-7. Create a production build
+### 7. Create a production build
+
 npm run build
 
 
-8. Start the production server
+### 8. Start the production server
+
 npm run start
 
 
-Application Routes
-Route	Description
-/	Homepage
-/services	Browse wedding services
-/services/[id]	Service details and booking
-/login	Sign in
-/register	Registration
-/dashboard	Customer dashboard
-/vendor/dashboard	Vendor dashboard
-/admin/dashboard	Admin dashboard
-/profile	User profile
-Authentication and Security
+## Application Routes
+
+| Route | Description |
+| --- | --- |
+| `/` | Homepage |
+| `/services` | Browse wedding services |
+| `/services/[id]` | Service details and booking |
+| `/login` | Sign in |
+| `/register` | Registration |
+| `/dashboard` | Customer dashboard |
+| `/vendor/dashboard` | Vendor dashboard |
+| `/admin/dashboard` | Admin dashboard |
+| `/profile` | User profile |
+
+## Authentication and Security
+
 - Better Auth handles authentication.
 - Google OAuth is supported.
 - JWT tokens are used for authenticated backend requests.
 - User roles include customer, vendor, and admin.
 - The backend verifies JWTs using a remote JWKS endpoint.
 - Protected operations enforce role-based access.
-Deployment
+
+##Deployment
+
 The frontend is deployed on Vercel.
 
 https://wedplan-client-black.vercel.app/
