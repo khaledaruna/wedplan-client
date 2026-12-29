@@ -276,7 +276,7 @@ export default function CustomerDashboardPage() {
           </div>
         )}
 
-        <section className="mt-10">
+        <section id="overview" className="mt-10">
           <h2 className="mb-5 font-serif text-2xl text-[#713D4B]">
             Booking Overview
           </h2>
@@ -308,7 +308,7 @@ export default function CustomerDashboardPage() {
           </div>
         </section>
 
-        <section className="mt-12">
+        <section id="bookings" className="mt-12">
           <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <h2 className="font-serif text-2xl text-[#713D4B]">
               My Bookings

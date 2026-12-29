@@ -23,7 +23,7 @@ export async function requireRole(requiredRole: UserRole) {
 
   if (!session) {
     redirect(
-      `/login?next=${encodeURIComponent(getDashboardPath(requiredRole))}`
+      `/login?next=${encodeURIComponent(getDashboardPath(requiredRole))}`,
     );
   }
 

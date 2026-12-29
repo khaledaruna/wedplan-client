@@ -3,13 +3,24 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, Moon, Sun, X, LogOut, UserCircle } from "lucide-react";
+import {
+  Menu,
+  Moon,
+  Sun,
+  X,
+  LogOut,
+  UserCircle,
+  ChevronDown,
+  LayoutDashboard,
+  Settings,
+} from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { authClient } from "@/lib/auth-client";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const { theme, toggleTheme } = useTheme();
@@ -26,7 +37,10 @@ export default function Navbar() {
         ? "/vendor/dashboard"
         : "/dashboard";
 
-  const closeMenu = () => setIsOpen(false);
+  const closeMenu = () => {
+    setIsOpen(false);
+    setIsProfileOpen(false);
+  };
 
   const handleLogout = async () => {
     try {
@@ -35,6 +49,7 @@ export default function Navbar() {
 
       await authClient.signOut();
 
+      setIsProfileOpen(false);
       router.replace("/");
       router.refresh();
     } catch (error) {
@@ -42,6 +57,9 @@ export default function Navbar() {
       setIsLoggingOut(false);
     }
   };
+
+  const displayName = user?.name || user?.email || "My Account";
+  const profileImage = user?.image;
 
   const themeButton = (
     <button
@@ -65,6 +83,74 @@ export default function Navbar() {
       <LogOut size={17} />
       {isLoggingOut ? "Logging out..." : "Logout"}
     </button>
+  );
+
+  const profileTrigger = (
+    <button
+      type="button"
+      onClick={() => setIsProfileOpen(!isProfileOpen)}
+      aria-expanded={isProfileOpen}
+      aria-label="Open profile menu"
+      className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-accent"
+    >
+      {profileImage ? (
+        <Image
+          src={profileImage}
+          alt={displayName}
+          width={32}
+          height={32}
+          unoptimized
+          className="size-8 rounded-full object-cover"
+        />
+      ) : (
+        <UserCircle size={28} />
+      )}
+
+      <span className="max-w-28 truncate">{displayName}</span>
+      <ChevronDown
+        size={16}
+        className={`transition-transform ${
+          isProfileOpen ? "rotate-180" : ""
+        }`}
+      />
+    </button>
+  );
+
+  const profileMenu = (
+    <div className="absolute right-0 top-full z-50 mt-3 w-64 rounded-xl border border-border bg-card p-3 shadow-xl">
+      <div className="border-b border-border px-3 py-3">
+        <p className="truncate text-sm font-semibold text-foreground">
+          {displayName}
+        </p>
+        <p className="mt-1 truncate text-xs text-muted-foreground">
+          {user?.email}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1 py-2">
+        <Link
+          href={dashboardHref}
+          onClick={closeMenu}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-foreground transition hover:bg-accent"
+        >
+          <LayoutDashboard size={17} />
+          Dashboard
+        </Link>
+
+        <Link
+          href="/profile"
+          onClick={closeMenu}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-foreground transition hover:bg-accent"
+        >
+          <Settings size={17} />
+          Profile Settings
+        </Link>
+      </div>
+
+      <div className="border-t border-border px-3 pt-3">
+        {logoutButton}
+      </div>
+    </div>
   );
 
   return (
@@ -108,46 +194,29 @@ export default function Navbar() {
         <div className="hidden items-center gap-5 md:flex">
           {themeButton}
 
-          {!isPending && (
-            <>
-              {user ? (
-                <>
-                  <Link
-                    href={dashboardHref}
-                    className="text-sm font-semibold text-foreground transition hover:text-primary"
-                  >
-                    Dashboard
-                  </Link>
+          {!isPending &&
+            (user ? (
+              <div className="relative">
+                {profileTrigger}
+                {isProfileOpen && profileMenu}
+              </div>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-sm font-semibold text-foreground transition hover:text-primary"
+                >
+                  Sign In
+                </Link>
 
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-1.5 text-sm font-medium text-foreground transition hover:text-primary"
-                  >
-                    <UserCircle size={17} />
-                    Profile
-                  </Link>
-
-                  {logoutButton}
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="text-sm font-semibold text-foreground transition hover:text-primary"
-                  >
-                    Sign In
-                  </Link>
-
-                  <Link
-                    href="/register"
-                    className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-                  >
-                    Sign Up
-                  </Link>
-                </>
-              )}
-            </>
-          )}
+                <Link
+                  href="/register"
+                  className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+                >
+                  Sign Up
+                </Link>
+              </>
+            ))}
         </div>
 
         {/* Mobile controls */}
@@ -187,50 +256,73 @@ export default function Navbar() {
             </Link>
 
             {!isPending && (
-              <>
-                <div className="border-t border-border pt-4">
-                  {user ? (
-                    <div className="flex flex-col gap-5">
-                      <Link
-                        href={dashboardHref}
-                        onClick={closeMenu}
-                        className="text-sm font-medium text-foreground"
-                      >
-                        Dashboard
-                      </Link>
+              <div className="border-t border-border pt-4">
+                {user ? (
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center gap-3">
+                      {profileImage ? (
+                        <Image
+                          src={profileImage}
+                          alt={displayName}
+                          width={40}
+                          height={40}
+                          unoptimized
+                          className="size-10 rounded-full object-cover"
+                        />
+                      ) : (
+                        <UserCircle size={36} />
+                      )}
 
-                      <Link
-                        href="/profile"
-                        onClick={closeMenu}
-                        className="flex items-center gap-2 text-sm font-medium text-foreground"
-                      >
-                        <UserCircle size={17} />
-                        Profile
-                      </Link>
-
-                      {logoutButton}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {displayName}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {user.email}
+                        </p>
+                      </div>
                     </div>
-                  ) : (
-                    <div className="flex flex-col gap-4">
-                      <Link
-                        href="/login"
-                        onClick={closeMenu}
-                        className="text-sm font-medium text-foreground"
-                      >
-                        Sign In
-                      </Link>
 
-                      <Link
-                        href="/register"
-                        onClick={closeMenu}
-                        className="rounded-full bg-primary px-5 py-3 text-center text-sm font-semibold text-primary-foreground"
-                      >
-                        Sign Up
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              </>
+                    <Link
+                      href={dashboardHref}
+                      onClick={closeMenu}
+                      className="flex items-center gap-2 text-sm font-medium text-foreground"
+                    >
+                      <LayoutDashboard size={17} />
+                      Dashboard
+                    </Link>
+
+                    <Link
+                      href="/profile"
+                      onClick={closeMenu}
+                      className="flex items-center gap-2 text-sm font-medium text-foreground"
+                    >
+                      <Settings size={17} />
+                      Profile Settings
+                    </Link>
+
+                    {logoutButton}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    <Link
+                      href="/login"
+                      onClick={closeMenu}
+                      className="text-sm font-medium text-foreground"
+                    >
+                      Sign In
+                    </Link>
+
+                    <Link
+                      href="/register"
+                      onClick={closeMenu}
+                      className="rounded-full bg-primary px-5 py-3 text-center text-sm font-semibold text-primary-foreground"
+                    >
+                      Sign Up
+                    </Link>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>

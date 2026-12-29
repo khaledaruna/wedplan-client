@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ArrowUpRight, Heart, MapPin, Phone, Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -128,11 +127,8 @@ function FooterSection({
 }
 
 export default function Footer() {
-  const pathname = usePathname();
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
-
-  if (pathname?.includes("/dashboard")) return null;
 
   const handleComingSoon = (platform: string) => {
     toast.add({

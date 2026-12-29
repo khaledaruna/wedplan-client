@@ -1,13 +1,10 @@
 "use client";
-
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import ServiceManagement from "@/components/vendor/ServiceManagement";
 
 type ServiceStatus = "pending" | "approved" | "rejected";
-
 type BookingStatus = "pending" | "accepted" | "rejected" | "cancelled";
-
 interface VendorService {
   _id: string;
   serviceName: string;
@@ -413,7 +410,7 @@ export default function VendorDashboardPage() {
           </div>
         )}
 
-        <section className="mt-10">
+        <section id="overview" className="mt-10">
           <h2 className="mb-5 font-serif text-2xl text-[#713D4B]">
             Business Overview
           </h2>
@@ -474,7 +471,8 @@ export default function VendorDashboardPage() {
           </div>
         </section>
 
-        <section className="mt-10 rounded-xl border border-[#E8DFD3] bg-white p-6 shadow-sm">
+        <section id="subscription"
+           className="mt-10 rounded-xl border border-[#E8DFD3] bg-white p-6 shadow-sm">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-serif text-2xl text-[#713D4B]">
@@ -529,10 +527,8 @@ export default function VendorDashboardPage() {
             </div>
           )}
         </section>
-
         <ServiceManagement services={services} onRefresh={refreshDashboard} />
-
-        <section className="mt-12">
+        <section id="bookings" className="mt-12">
           <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <h2 className="font-serif text-2xl text-[#713D4B]">
               Booking Requests
@@ -549,7 +545,6 @@ export default function VendorDashboardPage() {
               <h3 className="font-serif text-xl text-[#713D4B]">
                 No booking requests yet
               </h3>
-
               <p className="mt-2 text-sm text-gray-500">
                 Customer booking requests for your services will appear here.
               </p>
@@ -571,16 +566,13 @@ export default function VendorDashboardPage() {
                         Customer ID: {booking.customerId}
                       </p>
                     </div>
-
                     <StatusBadge status={booking.status} />
                   </div>
-
                   <div className="mt-5 grid gap-3 text-sm text-gray-600 sm:grid-cols-2">
                     <p>
                       <strong>Event date:</strong>{" "}
                       {new Date(booking.eventDate).toLocaleDateString()}
                     </p>
-
                     <p>
                       <strong>Event location:</strong> {booking.eventLocation}
                     </p>
@@ -590,13 +582,11 @@ export default function VendorDashboardPage() {
                       {new Date(booking.createdAt).toLocaleDateString()}
                     </p>
                   </div>
-
                   {booking.message && (
                     <div className="mt-4 rounded-lg bg-[#FAF8F4] p-4">
                       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                         Customer Message
                       </p>
-
                       <p className="mt-2 text-sm text-gray-700">
                         {booking.message}
                       </p>

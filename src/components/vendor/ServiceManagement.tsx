@@ -220,7 +220,7 @@ export default function ServiceManagement({
   };
 
   return (
-    <section className="mt-12">
+    <section id="services" className="mt-12">
       <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="font-serif text-2xl text-[#713D4B]">

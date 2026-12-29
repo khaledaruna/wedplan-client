@@ -41,7 +41,11 @@ function getServerThemeSnapshot(): Theme {
   return "light";
 }
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+export function ThemeProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const storedTheme = useSyncExternalStore(
     subscribeToStorage,
     getStoredThemeSnapshot,
@@ -74,8 +78,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function useTheme() {
   const ctx = useContext(ThemeContext);
+
   if (!ctx) {
     throw new Error("useTheme must be used within a ThemeProvider");
   }
+
   return ctx;
 }

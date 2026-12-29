@@ -3,8 +3,6 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Sparkles } from "lucide-react";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
 import ServiceFilters, {
   type SortOrder,
 } from "@/components/services/ServiceFilters";
@@ -130,8 +128,6 @@ function ServicesContent() {
 
   return (
     <main className="flex min-h-screen flex-col bg-background text-foreground">
-      <Navbar />
-
       <section className="border-b border-border bg-secondary/60 py-14">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.25em] text-[#A77C83] uppercase">
@@ -225,8 +221,6 @@ function ServicesContent() {
           )}
         </div>
       </section>
-
-      <Footer />
     </main>
   );
 }
@@ -236,8 +230,6 @@ export default function ServicesPage() {
     <Suspense
       fallback={
         <main className="flex min-h-screen flex-col bg-background text-foreground">
-          <Navbar />
-
           <section className="mx-auto w-full max-w-7xl flex-1 px-5 py-14 lg:px-8">
             <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, index) => (
@@ -248,8 +240,6 @@ export default function ServicesPage() {
               ))}
             </div>
           </section>
-
-          <Footer />
         </main>
       }
     >

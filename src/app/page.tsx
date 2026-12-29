@@ -1,5 +1,3 @@
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -16,9 +14,7 @@ import {
   CalendarCheck,
 } from "lucide-react";
 import { getServices, type Service } from "@/lib/api";
-
 export const dynamic = "force-dynamic";
-
 const categories = [
   {
     name: "Photography & Videography",
@@ -96,17 +92,14 @@ const benefits = [
 
 function getServiceImage(images: Service["images"]): string | null {
   const image = Array.isArray(images) ? images[0] : images;
-
   if (!image || typeof image !== "string") {
     return null;
   }
-
   const trimmed = image.trim();
 
   if (trimmed.startsWith("/")) {
     return trimmed;
   }
-
   try {
     const parsed = new URL(trimmed);
 
@@ -117,7 +110,6 @@ function getServiceImage(images: Service["images"]): string | null {
     return null;
   }
 }
-
 async function getFeaturedServices(): Promise<Service[]> {
   try {
     const services = await getServices();
@@ -130,24 +122,19 @@ async function getFeaturedServices(): Promise<Service[]> {
       const bHasVendor = Boolean(
         b.vendor?.name && b.vendor.name !== "Wedding Professional"
       );
-
       return Number(bHasVendor) - Number(aHasVendor);
     });
-
     return sortedServices.slice(0, 6);
   } catch (error) {
     console.error("Homepage featured services error:", error);
     return [];
   }
 }
-
 export default async function Home() {
   const featuredServices = await getFeaturedServices();
 
   return (
     <main className="flex-1 bg-background text-foreground">
-      <Navbar />
-
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div
@@ -197,7 +184,6 @@ export default async function Home() {
               </div>
             </div>
           </div>
-
           <div className="absolute right-8 bottom-8 hidden items-center gap-3 text-white/80 lg:flex">
             <span className="h-px w-12 bg-white/70" />
             <span className="text-xs tracking-[0.2em] uppercase">
@@ -216,21 +202,17 @@ export default async function Home() {
           <p className="text-xs font-semibold tracking-[0.25em] text-[#A77C83] uppercase">
             Find everything in one place
           </p>
-
           <h2 className="mt-4 font-[family-name:var(--font-cormorant)] text-5xl font-medium text-foreground sm:text-6xl">
             Explore Wedding Services
           </h2>
-
           <p className="mt-4 leading-7 text-muted-foreground">
             From the first flower to the final dance, discover the people who
             will make your day unforgettable.
           </p>
         </div>
-
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category) => {
             const Icon = category.icon;
-
             return (
               <Link
                 href={`/services?category=${encodeURIComponent(category.name)}`}
@@ -240,7 +222,6 @@ export default async function Home() {
                 <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
                   <Icon size={23} strokeWidth={1.6} />
                 </span>
-
                 <span>
                   <span className="block font-[family-name:var(--font-cormorant)] text-2xl font-semibold text-foreground">
                     {category.name}
@@ -250,7 +231,6 @@ export default async function Home() {
                     {category.description}
                   </span>
                 </span>
-
                 <ArrowRight
                   size={17}
                   className="ml-auto shrink-0 text-muted-foreground transition group-hover:translate-x-1"
@@ -363,12 +343,10 @@ export default async function Home() {
               <h3 className="text-xl font-semibold text-foreground">
                 Services are coming soon
               </h3>
-
               <p className="mt-3 text-sm text-muted-foreground">
                 We could not load featured services right now. Please explore
                 the services page or try again later.
               </p>
-
               <Link
                 href="/services"
                 className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
@@ -386,21 +364,17 @@ export default async function Home() {
           <p className="text-xs font-semibold tracking-[0.25em] text-[#A77C83] uppercase">
             Your day deserves the best
           </p>
-
           <h2 className="mt-4 font-[family-name:var(--font-cormorant)] text-5xl font-medium text-foreground sm:text-6xl">
             Why Choose WedPlan?
           </h2>
-
           <p className="mt-4 leading-7 text-muted-foreground">
             We make discovering and connecting with wedding professionals
             easier, so you can focus on the moments that matter.
           </p>
         </div>
-
         <div className="grid gap-8 md:grid-cols-3">
           {benefits.map((benefit) => {
             const Icon = benefit.icon;
-
             return (
               <article
                 key={benefit.title}
@@ -409,11 +383,9 @@ export default async function Home() {
                 <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-secondary text-primary">
                   <Icon size={27} strokeWidth={1.6} />
                 </span>
-
                 <h3 className="mt-6 font-[family-name:var(--font-cormorant)] text-3xl font-semibold text-foreground">
                   {benefit.title}
                 </h3>
-
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
                   {benefit.description}
                 </p>
@@ -432,23 +404,19 @@ export default async function Home() {
           <p className="text-xs font-semibold tracking-[0.25em] text-[#A77C83] uppercase">
             Your journey starts here
           </p>
-
           <h2 className="mt-4 font-[family-name:var(--font-cormorant)] text-5xl font-medium text-foreground sm:text-6xl">
             Planning Made Beautifully Simple
           </h2>
         </div>
-
         <div className="grid gap-10 md:grid-cols-3">
           {steps.map((step) => (
             <div key={step.number} className="text-center">
               <span className="mx-auto flex size-16 items-center justify-center rounded-full border border-[#C5A477] font-[family-name:var(--font-cormorant)] text-2xl text-primary">
                 {step.number}
               </span>
-
               <h3 className="mt-6 font-[family-name:var(--font-cormorant)] text-3xl font-semibold text-foreground">
                 {step.title}
               </h3>
-
               <p className="mx-auto mt-3 max-w-xs text-sm leading-7 text-muted-foreground">
                 {step.description}
               </p>
@@ -456,8 +424,6 @@ export default async function Home() {
           ))}
         </div>
       </section>
-
-      <Footer />
     </main>
   );
 }

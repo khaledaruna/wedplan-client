@@ -486,7 +486,7 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Service Statistics */}
-        <section className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section id="overview" className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               label: "Total Services",
@@ -522,7 +522,7 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* Service Management */}
-        <section className="mb-10 overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
+        <section id="services" className="mb-10 overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
           <div className="flex flex-col justify-between gap-4 border-b border-[#E8DFD3] p-5 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-serif text-2xl text-[#713D4B]">
@@ -685,7 +685,7 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* User Management */}
-        <section className="mb-10 overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
+        <section id="users" className="mb-10 overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
           <div className="flex flex-col justify-between gap-4 border-b border-[#E8DFD3] p-5 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-serif text-2xl text-[#713D4B]">
@@ -856,7 +856,7 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* Subscription Transactions */}
-        <section className="overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
+        <section id="transactions" className="overflow-hidden rounded-xl border border-[#E8DFD3] bg-white shadow-sm">
           <div className="flex flex-col justify-between gap-4 border-b border-[#E8DFD3] p-5 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-serif text-2xl text-[#713D4B]">
