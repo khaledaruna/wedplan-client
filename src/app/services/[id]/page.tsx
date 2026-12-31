@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 
 interface ServiceDetail {
@@ -194,11 +194,22 @@ function BookingRequestForm({ serviceId }: { serviceId: string }) {
 }
 
 export default function ServiceDetailsPage() {
+  const router = useRouter();
   const params = useParams<{ id: string }>();
   const serviceId = params?.id ?? "";
 
   const { data: session, isPending: sessionPending } = useSession();
   const userRole = session?.user?.role;
+
+    useEffect(() => {
+    if (sessionPending) return;
+
+    if (!session) {
+      const next = `/services/${encodeURIComponent(serviceId)}`;
+
+      router.replace(`/login?next=${encodeURIComponent(next)}`);
+    }
+  }, [session, sessionPending, serviceId, router]);
 
   const [service, setService] = useState<ServiceDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -235,7 +246,7 @@ export default function ServiceDetailsPage() {
   }, []);
 
   useEffect(() => {
-    if (!serviceId) return;
+    if (sessionPending || !session || !serviceId) return;
 
     const controller = new AbortController();
 
@@ -276,9 +287,9 @@ export default function ServiceDetailsPage() {
     void fetchInitial();
 
     return () => controller.abort();
-  }, [serviceId]);
+    }, [serviceId, session, sessionPending]);
 
-  if (loading && serviceId) {
+    if (sessionPending || !session || (loading && serviceId)) {
     return (
       <main className="min-h-screen bg-background px-6 py-20 text-center text-primary">
         Loading service details...

@@ -98,11 +98,27 @@ export default function LoginForm() {
     setGooglePending(true);
 
     try {
+      const current = new URL(window.location.href);
+      const next = current.searchParams.get("next");
+
+      const safeNext =
+        next?.startsWith("/") && !next.startsWith("//")
+          ? next
+          : "";
+
+      const callbackURL = safeNext
+        ? `/auth/callback?next=${encodeURIComponent(safeNext)}`
+        : "/auth/callback";
+
+      const errorCallbackURL = safeNext
+        ? `/login?error=google&next=${encodeURIComponent(safeNext)}`
+        : "/login?error=google";
+
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/auth/callback",
-        newUserCallbackURL: "/auth/callback",
-        errorCallbackURL: "/login?error=google",
+        callbackURL,
+        newUserCallbackURL: callbackURL,
+        errorCallbackURL,
       });
 
       if (result.error) {

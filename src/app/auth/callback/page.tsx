@@ -18,6 +18,52 @@ function getDashboardPath(role: UserRole) {
   }
 }
 
+function getReturnPath(role: UserRole): string {
+  const current = new URL(window.location.href);
+  const next = current.searchParams.get("next");
+
+  if (!next?.startsWith("/") || next.startsWith("//")) {
+    return getDashboardPath(role);
+  }
+
+  try {
+    const target = new URL(next, current.origin);
+
+    if (target.origin !== current.origin) {
+      return getDashboardPath(role);
+    }
+
+    const pathname = target.pathname;
+
+    if (
+      role !== "customer" &&
+      (pathname === "/dashboard" || pathname.startsWith("/dashboard/"))
+    ) {
+      return getDashboardPath(role);
+    }
+
+    if (
+      role !== "vendor" &&
+      (pathname === "/vendor/dashboard" ||
+        pathname.startsWith("/vendor/dashboard/"))
+    ) {
+      return getDashboardPath(role);
+    }
+
+    if (
+      role !== "admin" &&
+      (pathname === "/admin/dashboard" ||
+        pathname.startsWith("/admin/dashboard/"))
+    ) {
+      return getDashboardPath(role);
+    }
+
+    return pathname + target.search + target.hash;
+  } catch {
+    return getDashboardPath(role);
+  }
+}
+
 function isValidRole(role: unknown): role is UserRole {
   return role === "customer" || role === "vendor" || role === "admin";
 }
@@ -59,7 +105,7 @@ export default function AuthCallbackPage() {
 
         toast.success("Welcome to WedPlan!");
 
-        router.replace(getDashboardPath(role));
+        router.replace(getReturnPath(role));
         router.refresh();
       } catch {
         toast.error("Unable to complete Google sign-in.");
